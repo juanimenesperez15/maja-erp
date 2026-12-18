@@ -7,19 +7,12 @@ Sistema de gestión de **MAJA Multibrand**, una tienda multimarca en Uruguay: va
 - Requiere **Node 24** (usa `node:sqlite`, sin dependencias nativas).
 - `npm install` y después:
   - `npm run dev` → API en :4310 y Vite en :5310 (con proxy a la API).
-  - `npm test` → levanta el servidor sobre una base vacía y recorre todos los flujos (node:test, `tests/erp.test.mjs`). **Correrlo después de cada cambio.**
+  - `npm test` → levanta el servidor sobre una base vacía y recorre todos los flujos (node:test, `tests/erp.test.mjs`).
   - `npm run build` → corre las pruebas y compila el frontend en `dist/` (si una prueba falla, no compila).
   - `npm start` → sirve API + `dist/` en :4310.
+- Un cambio está terminado cuando pasa `bash scripts/check.sh` y se siguió la skill `verify`.
 - `abrir-prueba.bat` prende una base de PRUEBA (datos inventados) en :4399 desde `datos-prueba/`. `iniciar.bat` prende la real en :4310 desde `data/`.
 - La base es SQLite en `DATA_DIR` (por defecto `./data/maja.db`). Las migraciones son `ensureColumn`/`CREATE TABLE IF NOT EXISTS` en `server/db.js`, al arrancar.
-
-## Estructura
-
-- `server/index.js` monta los routers en este orden: `access, extra, cash, cards, stock, orders, money, insights`. **Ojo:** `stock`, `orders`, `money` e `insights` hacen `router.use(auth)` sin ruta, así que cualquier ruta pública (sin sesión) tiene que estar en un router montado antes (ej. `/auth/forgot` y `/auth/reset` están en `extra.js`).
-- `server/lib.js`: sesión (token HMAC propio), roles (`adminOnly`, `staffOnly`, `notSeller`, `scopeBrand`), liquidación (`settlementFor`), movimientos de stock (`moveStock`), historial (`audit`) y avisos (`notify`). `num()` lee números a la uruguaya ("1.234,50", "150.000").
-- `server/billing.js`: facturación electrónica con Biller (API v3, `https://biller.uy` / `https://test.biller.uy`).
-- `server/routes/`: `access` (login, marcas, usuarios, vista previa), `stock` (artículos), `orders` (ingresos, retiros, pick ups con armado), `money` (ventas, cambios, notas de crédito, liquidaciones, tablero), `insights` (rendimiento, objetivos, tablero de la vendedora), `cards` (conciliación con Handy), `cash` (caja diaria), `extra` (historial, avisos, contraseñas, conteo de inventario, factura a la marca).
-- `src/` React + Vite + Tailwind 3. `lib/session.jsx` (sesión, roles, `useApi`), `components/ui.jsx` (botones, modales, tablas…), una página por sección en `pages/`.
 
 ## Perfiles (los controla el servidor, no solo la pantalla)
 
@@ -43,6 +36,8 @@ La tabla completa está en la página **Usuarios**. Si se cambia un permiso, act
 ## Convenciones y trampas conocidas
 
 - **No inventar datos**: la app arranca vacía; nada de ejemplos ni políticas inventadas en la base real. Los datos de prueba van solo en `datos-prueba/` o en bases temporales.
+- En `server/index.js` el orden de los routers importa: `stock`, `orders`, `money` e `insights` hacen `router.use(auth)` sin ruta, así que una ruta pública (sin sesión) tiene que estar en un router montado antes, como `extra.js`.
+- Los números que escribe la gente se leen con `num()` de `server/lib.js`, porque vienen a la uruguaya ("1.234,50", "150.000").
 - En `src/index.css`, `.field` y `.tbl` tienen que quedar dentro de `@layer components`; si no, pisan las clases de Tailwind (íconos encima del texto, columnas mal alineadas).
 - `font-variant-numeric: tabular-nums` solo en `.num`, no en todo el `body` (separa la puntuación del texto).
 - La tabla `users` se rehace en `db.js` para agregar el rol vendedora: columnas nuevas de `users` van **después** de ese bloque o se pierden en una base nueva.
